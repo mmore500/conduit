@@ -46,6 +46,8 @@ jobs:
     env:
       DISH_MPICXX: mpicxx.${{ matrix.mpicxx }}
       OMPI_CXX: clang++
+      # MPICH's UCX netmod fails to initialize other transports on runners
+      UCX_TLS: self,tcp
     steps:
       - uses: actions/checkout@v6
         with:
@@ -167,6 +169,9 @@ jobs:
   docs:
     name: Source, Docs, Demos
     runs-on: ubuntu-24.04
+    env:
+      # MPICH's UCX netmod fails to initialize other transports on runners
+      UCX_TLS: self,tcp
     steps:
       - uses: actions/checkout@v6
         with:
