@@ -100,6 +100,9 @@ jobs:
         run: |
           ./third-party/install_benchmark.sh
           sudo ./third-party/install_catch2.sh
+      - name: Install Force Cover
+        run: |
+          ./third-party/install_force-cover.sh
       - run: |
           cmake -S . -B build -GNinja -DCMAKE_BUILD_TYPE=Debug -DCODE_COVERAGE=ON
           cmake --build build --target ccov-show-test-netuit
