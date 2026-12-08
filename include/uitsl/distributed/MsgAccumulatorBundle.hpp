@@ -11,7 +11,7 @@
 
 namespace uitsl {
 
-template<typename T>
+template<typename T, typename Container=std::vector<T>>
 class MsgAccumulatorBundle {
 
   constexpr static size_t epoch_embed_items {
@@ -21,7 +21,7 @@ class MsgAccumulatorBundle {
   size_t data_size;
   // holds data within size then epoch past the end
   // within reserved capacity
-  std::vector<T> buff;
+  Container buff;
 
   size_t const size() const { return buff.size(); }
 
@@ -35,9 +35,9 @@ public:
     return sizeof(T) * data_size + sizeof(size_t);
   }
 
-  std::vector<T>& GetData() { return buff; }
+  Container& GetData() { return buff; }
 
-  const std::vector<T>& GetData() const { return buff; }
+  const Container& GetData() const { return buff; }
 
   void Reset() {
     buff.reserve(data_size + epoch_embed_items);
@@ -74,7 +74,7 @@ public:
     SetEpoch( GetEpoch() + amt );
   }
 
-  void BumpData(const std::vector<T>& bumps) {
+  void BumpData(const Container& bumps) {
     assert( buff.size() == data_size );
     assert( bumps.size() == data_size  );
     std::transform(
@@ -90,7 +90,7 @@ public:
   : data_size( data_size_ )
   { Reset(); }
 
-  explicit MsgAccumulatorBundle(const std::vector<T>& data)
+  explicit MsgAccumulatorBundle(const Container& data)
   : data_size( data.size() )
   , buff( data )
   {
@@ -98,7 +98,7 @@ public:
     SetEpoch( size_t{} );
   }
 
-  explicit MsgAccumulatorBundle(std::vector<T>&& data)
+  explicit MsgAccumulatorBundle(Container&& data)
   : data_size( data.size() )
   , buff( std::move(data) )
   {
