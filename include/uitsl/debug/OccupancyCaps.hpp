@@ -3,6 +3,7 @@
 #define UITSL_DEBUG_OCCUPANCYCAPS_HPP_INCLUDE
 
 #include <limits>
+#include <mutex>
 #include <stddef.h>
 #include <string>
 #include <tuple>

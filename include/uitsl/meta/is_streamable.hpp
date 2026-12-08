@@ -17,7 +17,7 @@ class is_streamable {
   static auto test(...) -> std::false_type;
 
 public:
-  enum { value = !std::is_same_v<decltype(test((T*)0)), std::false_type> };
+  enum { value = !std::is_same_v<decltype(test((std::remove_reference_t<T>*)0)), std::false_type> };
 
 };
 

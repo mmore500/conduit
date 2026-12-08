@@ -2,6 +2,7 @@
 #ifndef UITSL_PARALLEL_RECURSIVEEXCLUSIVELOCK_HPP_INCLUDE
 #define UITSL_PARALLEL_RECURSIVEEXCLUSIVELOCK_HPP_INCLUDE
 
+#include <mutex>
 #include <optional>
 #include <shared_mutex>
 

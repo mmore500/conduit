@@ -1,13 +1,7 @@
 {
-  "dependencies": {},
+  "dependencies": {
+  },
   "devDependencies": {
-    "express": "4.16.3",
-    "puppeteer": "1.9.0"
-  },
-  "main": "index.js",
-  "name": "conduit",
-  "scripts": {
-    "test": "make test"
-  },
-  "version": "0.1.0"
+    "jsdom": "24.1.3"
+  }
 }

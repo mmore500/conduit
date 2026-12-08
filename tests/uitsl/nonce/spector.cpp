@@ -1,4 +1,5 @@
 #include "Catch/single_include/catch2/catch.hpp"
+#include "Empirical/include/emp/base/vector.hpp"
 
 #include "uitsl/nonce/spector.hpp"
 
@@ -17,7 +18,7 @@ TEST_CASE("Test spector as vector") {
   REQUIRE( spector2.data()[0] == 'a' );
   REQUIRE( spector2.data()[2] == 'c' );
 
-  uitsl::spector<int> spector3( std::in_place_type_t<emp::vector<int>>{}, 100 );
+  uitsl::spector<int> spector3( std::in_place_type_t<std::vector<int>>{}, 100 );
   REQUIRE( spector3.size() == 100 );
   spector3.resize(50);
   REQUIRE( spector3.size() == 50 );

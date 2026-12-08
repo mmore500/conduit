@@ -1,0 +1,223 @@
+name: CI
+on:
+  push:
+    branches: [ master, dev ]
+  pull_request:
+    branches:
+      - '**'
+  schedule:
+    - cron: '0 0 * * 0'
+  workflow_dispatch:
+
+jobs:
+  tidy:
+    name: Tidy
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: 'recursive'
+      - name: Install Python packages
+        run: |
+          python3 -m pip install --user --timeout 60 --retries 100 --upgrade pip
+          pip3 install --user --timeout 60 --retries 100 --ignore-installed -r docs/requirements.txt
+          pip3 install --user --timeout 60 --retries 100 --ignore-installed -r third-party/requirements.txt
+          pip3 install --user --timeout 60 --retries 100 editorconfig-checker==2.3.54
+          ln -sf $HOME/.local/bin/ec $HOME/.local/bin/editorconfig-checker
+      - name: Install system tidy dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends rename
+      - name: Run Python Tests
+        run: |
+          ./conduitpylib/test/run_tests.sh
+      - name: Run Test Tidy
+        run: |
+          ./ci/test_tidy.sh
+
+  unit:
+    name: Unit Tests
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        mpicxx: [mpich, openmpi]
+        mode: [ Debug, Opt ]
+      fail-fast: false
+    env:
+      DISH_MPICXX: mpicxx.${{ matrix.mpicxx }}
+      OMPI_CXX: clang++
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: 'recursive'
+      - name: Install APT packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --allow-downgrades --no-install-recommends libbenchmark-dev libcurl4-openssl-dev libmetis-dev libmpich-dev libopenmpi-dev mpich ninja-build openmpi-bin zlib1g-dev
+      - name: Install Python packages
+        run: |
+          python3 -m pip install --user --timeout 60 --retries 100 --upgrade pip
+          pip3 install --user --timeout 60 --retries 100 --ignore-installed -r third-party/requirements.txt
+      - name: Install Third-Party Dependencies
+        run: |
+          ./third-party/install_benchmark.sh
+          sudo ./third-party/install_catch2.sh
+      - name: Run Unit Tests
+        run: |
+          cmake -S . -B build -GNinja -DCMAKE_BUILD_TYPE=${{ matrix.mode }} -DMPI_EXECUTABLE_SUFFIX=.${{ matrix.mpicxx }}
+          cmake --build build
+          cd build
+          ctest --output-on-failure
+
+  coverage:
+    name: Coverage
+    runs-on: ubuntu-24.04
+    env:
+      DISH_MPICXX: mpicxx.openmpi
+      OMPI_CXX: clang++
+      CC: clang
+      CXX: clang++
+    steps:
+      - name: Set up clang
+        uses: egor-tensin/setup-clang@v1
+        with:
+          version: 18
+      - run: clang++ --version
+      - run: sudo apt-get update -qq
+      - run: sudo apt-get install cmake build-essential python3-virtualenv python3-pip nodejs tar gzip clang llvm-dev libclang-dev libbenchmark-dev libcurl4-openssl-dev libmetis-dev libopenmpi-dev ninja-build openmpi-bin zlib1g-dev
+      - uses: actions/checkout@v6
+        with:
+          submodules: 'recursive'
+      - name: Install Python packages
+        run: |
+          python3 -m pip install --user --timeout 60 --retries 100 --upgrade pip
+          pip3 install --user --timeout 60 --retries 100 --ignore-installed -r third-party/requirements.txt
+      - name: Install LLVM
+        run: |
+          curl -fsSL https://apt.llvm.org/llvm.sh | sudo bash -s -- 18
+          echo "/usr/lib/llvm-18/bin" >> "$GITHUB_PATH"
+      - name: Install Third-Party Dependencies
+        run: |
+          ./third-party/install_benchmark.sh
+          sudo ./third-party/install_catch2.sh
+      - run: |
+          cmake -S . -B build -GNinja -DCMAKE_BUILD_TYPE=Debug -DCODE_COVERAGE=ON
+          cmake --build build --target ccov-show-test-netuit
+          cmake --build build --target ccov-show-test-uit
+          cmake --build build --target ccov-show-test-uitsl
+      - uses: codecov/codecov-action@v6
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
+
+  microbenchmarks:
+    name: Microbenchmarks
+    runs-on: ubuntu-24.04
+    env:
+      CONTEXT: actions
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: 'recursive'
+      - name: Install APT packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --allow-downgrades --no-install-recommends libbenchmark-dev libcurl4-openssl-dev libmetis-dev libopenmpi-dev openmpi-bin zlib1g-dev
+          npm install -g jsonlint@1.6.3
+      - name: Install Python packages
+        run: |
+          python3 -m pip install --user --timeout 60 --retries 100 --upgrade pip
+          pip3 install --user --timeout 60 --retries 100 --ignore-installed -r third-party/requirements.txt
+      - name: Install Third-Party Dependencies
+        run: |
+          ./third-party/install_benchmark.sh
+      - name: Microbenchmarks
+        run: |
+          cd microbenchmarks
+          make
+
+  macrobenchmarks:
+    name: Macrobenchmarks
+    runs-on: ubuntu-24.04
+    env:
+      CONTEXT: actions
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: 'recursive'
+      - name: Install APT packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --allow-downgrades --no-install-recommends libbenchmark-dev libcurl4-openssl-dev libmetis-dev libopenmpi-dev openmpi-bin zlib1g-dev
+      - name: Install Python packages
+        run: |
+          python3 -m pip install --user --timeout 60 --retries 100 --upgrade pip
+          pip3 install --user --timeout 60 --retries 100 --ignore-installed -r third-party/requirements.txt
+      - name: Install Third-Party Dependencies
+        run: |
+          ./third-party/install_benchmark.sh
+      - name: Macrobenchmarks
+        run: |
+          cd macrobenchmarks
+          make
+
+  docs:
+    name: Source, Docs, Demos
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: 'recursive'
+      - name: Install APT packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --allow-downgrades --no-install-recommends doxygen libbenchmark-dev libcurl4-openssl-dev libmetis-dev libmpich-dev libopenmpi-dev mpich openmpi-bin zlib1g-dev
+      - name: Install Python packages
+        run: |
+          python3 -m pip install --user --timeout 60 --retries 100 --upgrade pip
+          pip3 install --user --timeout 60 --retries 100 --ignore-installed -r docs/requirements.txt
+          pip3 install --user --timeout 60 --retries 100 --ignore-installed -r third-party/requirements.txt
+      - name: Install Third-Party Dependencies
+        run: |
+          ./third-party/install_benchmark.sh
+          ./third-party/install_emsdk.sh
+      - name: Run Tests
+        run: |
+          make test-source
+          make docs
+          make demos
+
+  deploy-pages:
+    name: Deploy to GitHub Pages
+    runs-on: ubuntu-24.04
+    if: github.ref == 'refs/heads/master'
+    needs:
+      - coverage
+      - docs
+      - macrobenchmarks
+      - microbenchmarks
+      - tidy
+      - unit
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: 'recursive'
+      - name: Install APT packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --allow-downgrades --no-install-recommends doxygen
+      - name: Install Python packages
+        run: |
+          python3 -m pip install --user --timeout 60 --retries 100 --upgrade pip
+          pip3 install --user --timeout 60 --retries 100 --ignore-installed -r docs/requirements.txt
+          pip3 install --user --timeout 60 --retries 100 --ignore-installed -r third-party/requirements.txt
+      - run: |
+          ./third-party/install_emsdk.sh
+          make web
+      - uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: gh-pages # The branch the action should deploy to.
+          folder: web # The folder the action should deploy.
+          clean: true # Automatically remove deleted files from the deploy branch

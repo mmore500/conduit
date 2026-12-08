@@ -1,6 +1,7 @@
 #include <mpi.h>
 
 #include "Catch/single_include/catch2/catch.hpp"
+#include "Empirical/include/emp/base/vector.hpp"
 
 #include "uitsl/distributed/RdmaAccumulatorBundle.hpp"
 #include "uitsl/polyfill/identity.hpp"
