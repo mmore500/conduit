@@ -120,6 +120,8 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       CONTEXT: actions
+      # osc rdma fails to set up shared memory windows on runners
+      OMPI_MCA_osc: sm,pt2pt
     steps:
       - uses: actions/checkout@v6
         with:
