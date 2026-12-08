@@ -37,7 +37,9 @@ jobs:
 
   unit:
     name: Unit Tests
-    runs-on: ubuntu-24.04
+    # ubuntu 24.04's mpich is built against pmix, but its hydra launcher is not,
+    # so every rank comes up as a singleton
+    runs-on: ${{ matrix.mpicxx == 'mpich' && 'ubuntu-22.04' || 'ubuntu-24.04' }}
     strategy:
       matrix:
         mpicxx: [mpich, openmpi]
@@ -52,6 +54,9 @@ jobs:
       - uses: actions/checkout@v6
         with:
           submodules: 'recursive'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
       - name: Install APT packages
         run: |
           sudo apt-get update -qq
