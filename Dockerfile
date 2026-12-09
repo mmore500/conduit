@@ -1,5 +1,5 @@
 # Pull base image.
-FROM ubuntu:bionic-20180125@sha256:d6f6cc62b6bed64387d84ca227b76b9cc45049b0d0aefee0deec21ed19a300bf
+FROM ubuntu:24.04
 
 COPY . /opt/conduit/
 
@@ -12,21 +12,6 @@ WORKDIR /opt/conduit
 # adapted from https://askubuntu.com/a/1013396
 ENV DEBIAN_FRONTEND=noninteractive
 
-# adapted from https://users.open-mpi.narkive.com/tEPxZF0B/ompi-users-how-to-get-rid-of-openmpi-warning-unable-to-find-any-relevant-network-interfaces
-# see also https://github.com/open-mpi/ompi-www/issues/161#issue-390004007
-RUN \
-  mkdir -p "/root/.openmpi" \
-    && \
-  mkdir -p "/home/user/.openmpi" \
-    && \
-  echo "btl_base_warn_component_unused = 0" >> /etc/openmpi-mca-params.conf \
-    && \
-  echo "btl_base_warn_component_unused = 0" >> /root/.openmpi/mca-params.conf \
-    && \
-  echo "btl_base_warn_component_unused = 0" >> /home/user/.openmpi/mca-params.conf \
-    && \
-  echo "configured system-wide openmpi mca parameters"
-
 RUN \
   echo 'Acquire::http::Timeout "60";' >> "/etc/apt/apt.conf.d/99timeout" \
     && \
@@ -37,209 +22,68 @@ RUN \
   echo "buffed apt-get resiliency"
 
 RUN \
-  find /etc/apt -type f -name '*.list' -exec sed -i 's/\(^deb.*-backports.*\)/#\1/; s/\(^deb.*-updates.*\)/#\1/; s/\(^deb.*-proposed.*\)/#\1/; s/\(^deb.*-security.*\)/#\1/' {} + \
-    && \
-  rm -rf /var/lib/apt/lists/* \
-    && \
-  echo "removed -backports, -updates, -proposed, -security repositories"
-
-# adapted in part form https://www.cloudsavvyit.com/13461/how-to-run-puppeteer-and-headless-chrome-in-a-docker-container/
-RUN \
   apt-get update -qq \
     && \
-  apt-get install -y --allow-downgrades --no-install-recommends \
+  apt-get install -y --no-install-recommends \
     build-essential \
     ca-certificates \
+    clang \
     cmake \
     curl \
     doxygen \
-    emacs \
-    fonts-liberation \
-    gconf-service \
     gdb \
-    gpg-agent \
+    git \
     gzip \
-    hdf5-helpers \
-    hdf5-tools \
-    htop \
-    libappindicator1 \
-    libasound2 \
-    libatk1.0-0 \
-    libc6 \
-    libcairo2 \
-    libcups2 \
-    libcurl4 \
+    libbenchmark-dev \
     libcurl4-openssl-dev \
-    libdbus-1-3 \
-    libexpat1 \
-    libfontconfig1 \
-    libgbm-dev \
-    libgconf-2-4 \
-    libgdk-pixbuf2.0-0 \
-    libglib2.0-0 \
-    libgtk-3-0 \
-    libicu-dev \
-    libjpeg-dev \
-    libhdf5-100 \
-    libhdf5-cpp-100 \
-    libhdf5-dev \
-    libhdf5-doc \
-    libhdf5-mpi-dev \
-    libhdf5-mpich-100 \
-    libhdf5-mpich-dev \
-    libhdf5-openmpi-100 \
-    libhdf5-openmpi-dev \
-    libhdf5-serial-dev \
+    libmetis-dev \
     libmpich-dev \
-    libmpich12 \
-    libnspr4 \
-    libnss3 \
     libopenmpi-dev \
-    libopenmpi2 \
-    libpango-1.0-0 \
-    libpangocairo-1.0-0 \
-    libpng-dev \
-    libpthread-stubs0-dev \
-    libstdc++-7-dev \
-    libstdc++6=8-20180414-1ubuntu2 \
-    libx11-6 \
-    libx11-xcb1 \
-    libxcb1 \
-    libxcomposite1 \
-    libxcursor1 \
-    libxdamage1 \
-    libxext6 \
-    libxfixes3 \
-    libxi6 \
-    libxrandr2 \
-    libxrender1 \
-    libxss1 \
-    libxtst6 \
     locales \
-    lsb-release \
-    man \
     mpich \
-    multitail \
-    nano \
     ninja-build \
     nodejs \
     npm \
     openmpi-bin \
-    openmpi-common \
-    openmpi-doc \
-    openssh-server \
-    python-dev \
-    python-h5py \
-    python-pip \
-    python-setuptools \
-    python-sphinx \
-    python-virtualenv \
-    python-wheel \
+    python3 \
     python3-dev \
-    python3-h5py \
     python3-pip \
-    python3-setuptools \
-    python3-sphinx \
-    python3-virtualenv \
-    python3-wheel \
+    python3-venv \
     rename \
-    rsync \
-    slurm-client \
-    software-properties-common \
     tar \
-    unzip \
-    vim \
-    wget \
-    xdg-utils \
-    && \
-  add-apt-repository ppa:git-core/ppa -y \
-    && \
-  apt-get update -qq \
-    && \
-  apt-get install -y --no-install-recommends git \
+    xz-utils \
+    zlib1g-dev \
     && \
   apt-get clean \
     && \
   rm -rf /var/lib/apt/lists/* \
     && \
-  echo "installed fundamentals"
+  echo "installed apt packages"
 
-# adapted in part from https://askubuntu.com/a/916451
+# adapted from https://users.open-mpi.narkive.com/tEPxZF0B/ompi-users-how-to-get-rid-of-openmpi-warning-unable-to-find-any-relevant-network-interfaces
 RUN \
-  apt-get update -qq \
+  echo "btl_base_warn_component_unused = 0" >> /etc/openmpi/openmpi-mca-params.conf \
     && \
-  rm /etc/apt/apt.conf.d/docker-gzip-indexes \
-    && \
-  apt-get purge apt-show-versions \
-    && \
-  rm /var/lib/apt/lists/*lz4 \
-    && \
-  apt-get -o Acquire::GzipIndexes=false update \
-    && \
-  add-apt-repository -y ppa:ubuntu-toolchain-r/test \
-    && \
-  wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | apt-key add - \
-    && \
-  apt-add-repository "deb https://apt.llvm.org/xenial/ llvm-toolchain-xenial-7 main" \
-    && \
-  add-apt-repository -y ppa:ubuntu-toolchain-r/test \
-    && \
-  apt-get update -qq \
-    && \
-  apt-get clean \
-    && \
-  rm -rf /var/lib/apt/lists/* \
-    && \
-  echo "configured packaging system"
+  echo "configured system-wide openmpi mca parameters"
 
+# install Python packages into a virtual environment on PATH
+# (system pip is externally managed on ubuntu 24.04)
+ENV VIRTUAL_ENV=/opt/venv
+ENV PATH="${VIRTUAL_ENV}/bin:${PATH}"
 RUN \
-  apt-get update -qq \
+  python3 -m venv "${VIRTUAL_ENV}" \
     && \
-  apt-get install -qq \
-    libclang-7-dev=1:7.1.0~svn353565-1~exp1~20190408084827.60 \
-    llvm-7=1:7.1.0~svn353565-1~exp1~20190408084827.60 \
-    llvm-7-dev=1:7.1.0~svn353565-1~exp1~20190408084827.60 \
-    clang-7=1:7.1.0~svn353565-1~exp1~20190408084827.60 \
-    g++-9=9.4.0-1ubuntu1~18.04 \
+  python3 -m pip install --timeout 60 --retries 100 --upgrade pip \
     && \
-  apt-get clean \
+  python3 -m pip install --timeout 60 --retries 100 -r /opt/conduit/third-party/requirements.txt \
     && \
-  rm -rf /var/lib/apt/lists/* \
+  python3 -m pip install --timeout 60 --retries 100 -r /opt/conduit/docs/requirements.txt \
     && \
-  echo "installed llvm-7 dependencies"
-
-# magic from https://github.com/puppeteer/puppeteer/issues/3451#issuecomment-523961368
-RUN echo 'kernel.unprivileged_userns_clone=1' > /etc/sysctl.d/userns.conf
-
-RUN \
-  python3 -m pip install --timeout 60 --retries 100 --upgrade pip==21.3.1 \
+  python3 -m pip install --timeout 60 --retries 100 editorconfig-checker==2.3.54 \
     && \
-  python3 -m pip install --timeout 60 --retries 100 --ignore-installed -r /opt/conduit/third-party/requirements.txt \
-    && \
-  python3 -m pip install --timeout 60 --retries 100 --ignore-installed -r /opt/conduit/docs/requirements.txt \
+  ln -s "${VIRTUAL_ENV}/bin/ec" "${VIRTUAL_ENV}/bin/editorconfig-checker" \
     && \
   echo "installed Python packages"
-
-RUN \
-  update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-9 90 \
-    && \
-  update-alternatives --install /usr/bin/clang++ clang++ /usr/bin/clang++-7 90 \
-    && \
-  update-alternatives --install /usr/bin/llvm-config llvm-config /usr/bin/llvm-config-7 90 \
-    && \
-  update-alternatives --install /usr/bin/llvm-profdata llvm-profdata /usr/bin/llvm-profdata-7 90 \
-    && \
-  update-alternatives --install /usr/bin/llvm-cov llvm-cov /usr/bin/llvm-cov-7 90 \
-    && \
-  npm install -g n@6.7.0 \
-    && \
-  n 12.18.2 \
-    && \
-  export python="/usr/bin/python" \
-    && \
-  npm install source-map@0.7.3 \
-    && \
-  echo "finalized dependency versions"
 
 RUN \
   npm install -g jsonlint@1.6.3 \
@@ -247,9 +91,9 @@ RUN \
   echo "installed npm dependencies"
 
 RUN \
-  cd third-party \
+  ./third-party/install_benchmark.sh \
     && \
-  ./install_dependencies.sh \
+  ./third-party/install_catch2.sh \
     && \
   echo "installed third party dependencies"
 
@@ -260,60 +104,25 @@ RUN \
     && \
   echo "generated en_US.UTF-8 locale"
 
-# Set enviroment variables
-# Use mimalloc override within the container.
-ENV LD_PRELOAD=/usr/local/lib/mimalloc-1.6/libmimalloc.so
 ENV LC_ALL=C.UTF-8
 ENV LANG=C.UTF-8
 
 RUN \
-  git remote set-url origin https://github.com/mmore500/conduit.git \
+  git remote set-url origin https://github.com/mmore500/conduit.git || true \
     && \
   echo "switched to https origin remote url"
 
-# Perform any further action as an unprivileged user.
-# adapted from https://stackoverflow.com/a/27703359
-# and https://superuser.com/a/235398
+# set up unprivileged user with access to /opt/conduit
+# ubuntu 24.04 images ship a default "ubuntu" user at uid 1000
 RUN \
   useradd --create-home --shell /bin/bash user \
     && \
-  groupadd group \
+  chgrp --recursive user /opt/conduit \
     && \
-  gpasswd -a user group \
+  chmod --recursive g+rwx /opt/conduit \
     && \
-  chgrp --recursive user /opt \
-    && \
-  chmod --recursive g+rwx /opt \
-    && \
-  chmod --recursive g+rwx /home/user \
-    && \
-  chown -R user /home/user/ \
-    && \
-  echo "user added and granted permissions to /opt and /home/user"
-
-RUN \
-  mkdir /context/ \
-    && \
-  chown user:user /context/ \
-    && \
-  mkdir /__w/ \
-    && \
-  chown user:user /__w/ \
-    && \
-  echo "/context/ /__w/ directories set up, user granted permissions"
+  echo "user granted permissions to /opt/conduit"
 
 USER user
-
-# must be installed as user for executable to be available on PATH
-RUN \
-  pip3 install --timeout 60 --retries 100 editorconfig-checker==2.3.54 \
-    && \
-  ln -s /home/user/.local/bin/ec /home/user/.local/bin/editorconfig-checker \
-    && \
-  echo "installed editorconfig-checker"
-
-# adapted from https://askubuntu.com/a/799306
-# and https://stackoverflow.com/a/38905161
-ENV PATH "/home/user/.local/bin:$PATH"
 
 CMD ["bash"]

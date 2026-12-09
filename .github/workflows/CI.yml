@@ -28,52 +28,55 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends rename
-      - name: Run Python Tests
-        run: |
-          ./conduitpylib/test/run_tests.sh
       - name: Run Test Tidy
         run: |
           ./ci/test_tidy.sh
 
-  unit:
-    name: Unit Tests
-    # ubuntu 24.04's mpich is built against pmix, but its hydra launcher is not,
-    # so every rank comes up as a singleton
-    runs-on: ${{ matrix.mpicxx == 'mpich' && 'ubuntu-22.04' || 'ubuntu-24.04' }}
-    strategy:
-      matrix:
-        mpicxx: [mpich, openmpi]
-        mode: [ Debug, Opt ]
-      fail-fast: false
-    env:
-      DISH_MPICXX: mpicxx.${{ matrix.mpicxx }}
-      OMPI_CXX: clang++
-      # MPICH's UCX netmod fails to initialize other transports on runners
-      UCX_TLS: self,tcp
+  python:
+    name: Python Unit Tests
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
-        with:
-          submodules: 'recursive'
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
-      - name: Install APT packages
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --allow-downgrades --no-install-recommends libbenchmark-dev libcurl4-openssl-dev libmetis-dev libmpich-dev libopenmpi-dev mpich ninja-build openmpi-bin zlib1g-dev
       - name: Install Python packages
         run: |
           python3 -m pip install --user --timeout 60 --retries 100 --upgrade pip
           pip3 install --user --timeout 60 --retries 100 --ignore-installed -r third-party/requirements.txt
-          # test scripts use a #!/usr/bin/python3 shebang
-          PIP_BREAK_SYSTEM_PACKAGES=1 /usr/bin/python3 -m pip install --user --timeout 60 --retries 100 keyname networkx
+      - name: Run Python Tests
+        run: |
+          ./conduitpylib/test/run_tests.sh
+
+  unit:
+    name: Unit Tests
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        mpi: [mpich, openmpi]
+        mode: [ Debug, Opt ]
+      fail-fast: false
+    env:
+      OMPI_CXX: clang++
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: 'recursive'
+      - uses: mpi4py/setup-mpi@v1
+        with:
+          mpi: ${{ matrix.mpi }}
+      - name: Install APT packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --allow-downgrades --no-install-recommends libbenchmark-dev libcurl4-openssl-dev libmetis-dev ninja-build zlib1g-dev
+      - name: Install Python packages
+        run: |
+          python3 -m pip install --user --timeout 60 --retries 100 --upgrade pip
+          pip3 install --user --timeout 60 --retries 100 --ignore-installed -r third-party/requirements.txt
       - name: Install Third-Party Dependencies
         run: |
           ./third-party/install_benchmark.sh
           sudo ./third-party/install_catch2.sh
       - name: Run Unit Tests
         run: |
-          cmake -S . -B build -GNinja -DCMAKE_BUILD_TYPE=${{ matrix.mode }} -DMPI_EXECUTABLE_SUFFIX=.${{ matrix.mpicxx }}
+          cmake -S . -B build -GNinja -DCMAKE_BUILD_TYPE=${{ matrix.mode }}
           cmake --build build
           cd build
           ctest --output-on-failure
@@ -82,29 +85,26 @@ jobs:
     name: Coverage
     runs-on: ubuntu-24.04
     env:
-      DISH_MPICXX: mpicxx.openmpi
       OMPI_CXX: clang++
       CC: clang
       CXX: clang++
     steps:
-      - name: Set up clang
-        uses: egor-tensin/setup-clang@v1
-        with:
-          version: 18
-      - run: clang++ --version
-      - run: sudo apt-get update -qq
-      - run: sudo apt-get install cmake build-essential python3-virtualenv python3-pip nodejs tar gzip clang llvm-dev libclang-dev libbenchmark-dev libcurl4-openssl-dev libmetis-dev libopenmpi-dev ninja-build openmpi-bin zlib1g-dev
       - uses: actions/checkout@v6
         with:
           submodules: 'recursive'
+      - uses: mpi4py/setup-mpi@v1
+        with:
+          mpi: openmpi
+      - name: Install APT packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --allow-downgrades --no-install-recommends clang-18 libbenchmark-dev libclang-18-dev libcurl4-openssl-dev libmetis-dev llvm-18-dev ninja-build zlib1g-dev
+          # put clang 18 and its llvm-cov/llvm-profdata first on PATH
+          echo "/usr/lib/llvm-18/bin" >> "$GITHUB_PATH"
       - name: Install Python packages
         run: |
           python3 -m pip install --user --timeout 60 --retries 100 --upgrade pip
           pip3 install --user --timeout 60 --retries 100 --ignore-installed -r third-party/requirements.txt
-      - name: Install LLVM
-        run: |
-          curl -fsSL https://apt.llvm.org/llvm.sh | sudo bash -s -- 18
-          echo "/usr/lib/llvm-18/bin" >> "$GITHUB_PATH"
       - name: Install Third-Party Dependencies
         run: |
           ./third-party/install_benchmark.sh
@@ -133,10 +133,13 @@ jobs:
       - uses: actions/checkout@v6
         with:
           submodules: 'recursive'
+      - uses: mpi4py/setup-mpi@v1
+        with:
+          mpi: openmpi
       - name: Install APT packages
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --allow-downgrades --no-install-recommends libbenchmark-dev libcurl4-openssl-dev libmetis-dev libopenmpi-dev openmpi-bin zlib1g-dev
+          sudo apt-get install -y --allow-downgrades --no-install-recommends libbenchmark-dev libcurl4-openssl-dev libmetis-dev zlib1g-dev
           npm install -g jsonlint@1.6.3
       - name: Install Python packages
         run: |
@@ -159,10 +162,13 @@ jobs:
       - uses: actions/checkout@v6
         with:
           submodules: 'recursive'
+      - uses: mpi4py/setup-mpi@v1
+        with:
+          mpi: openmpi
       - name: Install APT packages
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --allow-downgrades --no-install-recommends libbenchmark-dev libcurl4-openssl-dev libmetis-dev libopenmpi-dev openmpi-bin zlib1g-dev
+          sudo apt-get install -y --allow-downgrades --no-install-recommends libbenchmark-dev libcurl4-openssl-dev libmetis-dev zlib1g-dev
       - name: Install Python packages
         run: |
           python3 -m pip install --user --timeout 60 --retries 100 --upgrade pip
@@ -178,17 +184,17 @@ jobs:
   docs:
     name: Source, Docs, Demos
     runs-on: ubuntu-24.04
-    env:
-      # MPICH's UCX netmod fails to initialize other transports on runners
-      UCX_TLS: self,tcp
     steps:
       - uses: actions/checkout@v6
         with:
           submodules: 'recursive'
+      - uses: mpi4py/setup-mpi@v1
+        with:
+          mpi: mpich
       - name: Install APT packages
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --allow-downgrades --no-install-recommends doxygen libbenchmark-dev libcurl4-openssl-dev libmetis-dev libmpich-dev libopenmpi-dev mpich openmpi-bin zlib1g-dev
+          sudo apt-get install -y --allow-downgrades --no-install-recommends doxygen libbenchmark-dev libcurl4-openssl-dev libmetis-dev zlib1g-dev
       - name: Install Python packages
         run: |
           python3 -m pip install --user --timeout 60 --retries 100 --upgrade pip
@@ -213,6 +219,7 @@ jobs:
       - docs
       - macrobenchmarks
       - microbenchmarks
+      - python
       - tidy
       - unit
     permissions:
@@ -238,3 +245,29 @@ jobs:
           branch: gh-pages # The branch the action should deploy to.
           folder: web # The folder the action should deploy.
           clean: true # Automatically remove deleted files from the deploy branch
+
+  docker:
+    name: Docker Build and Deploy to ghcr.io
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: 'recursive'
+      - name: Login to GitHub Container Registry
+        if: github.ref == 'refs/heads/master'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: ${{ github.ref == 'refs/heads/master' }}
+          tags: |
+            ghcr.io/${{ github.repository }}:latest
+            ghcr.io/${{ github.repository }}:sha-${{ github.sha }}

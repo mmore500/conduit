@@ -1,4 +1,4 @@
-#!/usr/bin/python3
+#!/usr/bin/env python3
 """Check whether two graphs are isomorphic.
 
 This script makes use of NetworkX to check whether
