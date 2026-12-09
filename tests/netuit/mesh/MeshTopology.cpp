@@ -1,6 +1,6 @@
 #include "Catch/single_include/catch2/catch.hpp"
 
-// multithread init disables MPICH 4.1+'s shutdown assert for no unhandled messages
+// multithread init disables MPICH 4.1+'s shutdown assert against unhandled messages
 #include "uitsl/mpi/mpi_multithread_guard.hpp"
 
 #include "uit/setup/ImplSpec.hpp"
