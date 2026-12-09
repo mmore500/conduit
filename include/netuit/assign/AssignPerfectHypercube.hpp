@@ -10,6 +10,7 @@
 #include "../../uitsl/debug/uitsl_assert.hpp"
 #include "../../uitsl/math/is_perfect_hypercube.hpp"
 #include "../../uitsl/math/mapping_utils.hpp"
+#include "../../uitsl/utility/print_utils.hpp"
 
 namespace netuit {
 
@@ -56,10 +57,10 @@ struct AssignPerfectHypercube {
       ),
       node_id
         << res
-        << coordinates
-        << uitsl::linear_decode( node_id, item_dims )
-        << item_dims
-        << partition_dims
+        << uitsl::to_string( coordinates )
+        << uitsl::to_string( uitsl::linear_decode( node_id, item_dims ) )
+        << uitsl::to_string( item_dims )
+        << uitsl::to_string( partition_dims )
     );
 
     return res;

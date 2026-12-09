@@ -4,6 +4,7 @@
 
 #include <cassert>
 #include <cstddef>
+#include <mutex>
 #include <set>
 #include <stddef.h>
 #include <thread>

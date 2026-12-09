@@ -87,14 +87,14 @@ struct DuctMicrobenchRunner {
   decltype(auto) DoBenchmark(benchmark::State& state) {
 
     // setup
-    submesh_t submesh { mesh.GetSubmesh(state.thread_index) };
+    submesh_t submesh { mesh.GetSubmesh(state.thread_index()) };
 
     MESSAGE_T previously_received_msg{};
     MESSAGE_T previously_sent_msg{};
     StatTracker res;
 
     // wait for support to complete setup
-    if (state.thread_index == 0) UITSL_Barrier(MPI_COMM_WORLD);
+    if (state.thread_index() == 0) UITSL_Barrier(MPI_COMM_WORLD);
 
     // benchmark
     for (const auto _ : state) {
@@ -131,7 +131,7 @@ struct DuctMicrobenchRunner {
     }
 
     // notify support that benchmarking is complete
-    if (state.thread_index == 0) {
+    if (state.thread_index() == 0) {
       MPI_Request ibarrier_request;
       UITSL_Ibarrier(MPI_COMM_WORLD, &ibarrier_request);
       UITSL_Wait(&ibarrier_request, MPI_STATUSES_IGNORE);
@@ -211,7 +211,7 @@ struct DuctMicrobenchRunner {
     MESSAGE_T previously_received_msg{};
     MESSAGE_T previously_sent_msg{};
     long long int net_latency{};
-    submesh_t submesh { mesh.GetSubmesh(state.thread_index) };
+    submesh_t submesh { mesh.GetSubmesh(state.thread_index()) };
 
     // signal setup is complete
     UITSL_Barrier(MPI_COMM_WORLD);

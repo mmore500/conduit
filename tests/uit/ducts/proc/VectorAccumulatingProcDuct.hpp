@@ -1,11 +1,11 @@
 #include <ratio>
 #include <thread>
+#include <vector>
 
 #include <mpi.h>
 
 #define CATCH_CONFIG_DEFAULT_REPORTER "multiprocess"
 #include "Catch/single_include/catch2/catch.hpp"
-#include "Empirical/include/emp/base/vector.hpp"
 
 #include "netuit/assign/AssignAvailableProcs.hpp"
 #include "uit/ducts/mock/ThrowDuct.hpp"
@@ -25,7 +25,7 @@
 #define TAGS ""
 #endif
 
-using MSG_T = emp::vector<MSG_VALUE_T>;
+using MSG_T = std::vector<MSG_VALUE_T>;
 constexpr size_t message_size = 3;
 using Spec = uit::ImplSpec<MSG_T, ImplSel>;
 

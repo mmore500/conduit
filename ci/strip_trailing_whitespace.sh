@@ -2,7 +2,7 @@
 
 # greq -qI tests if file is binary
 # adapted from https://stackoverflow.com/a/29689345
-TARGETS=$(find . -type f ! -path "./third-party/*" ! -path "./.git/*" ! -path "*/assets/*" ! -path "./node_modules/*" -exec grep -qI . {} ';' -print)
+TARGETS=$(find . -type f ! -path "./third-party/*" ! -path "./.git/*" ! -path "*/assets/*" ! -path "./node_modules/*" ! -path "./.env/*" ! -path "./.pytest_cache/*" ! -path "*/__pycache__/*" -exec grep -qI . {} ';' -print)
 
 for filename in ${TARGETS}
 do

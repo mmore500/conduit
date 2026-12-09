@@ -1,0 +1,284 @@
+name: CI
+on:
+  push:
+    branches: [ master, dev ]
+  pull_request:
+    branches:
+      - '**'
+  schedule:
+    - cron: '0 0 * * 0'
+  workflow_dispatch:
+
+jobs:
+  tidy:
+    name: Tidy
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: 'recursive'
+      - name: Install Python packages
+        run: |
+          python3 -m pip install --user --timeout 60 --retries 100 --upgrade pip
+          pip3 install --user --timeout 60 --retries 100 --ignore-installed -r docs/requirements.txt
+          pip3 install --user --timeout 60 --retries 100 --ignore-installed -r third-party/requirements.txt
+          pip3 install --user --timeout 60 --retries 100 editorconfig-checker==2.3.54
+          ln -sf $HOME/.local/bin/ec $HOME/.local/bin/editorconfig-checker
+      - name: Install system tidy dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends rename
+      - name: Run Test Tidy
+        run: |
+          ./ci/test_tidy.sh
+
+  python:
+    name: Python Unit Tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Python packages
+        run: |
+          python3 -m pip install --user --timeout 60 --retries 100 --upgrade pip
+          pip3 install --user --timeout 60 --retries 100 --ignore-installed -r third-party/requirements.txt
+      - name: Run Python Tests
+        run: |
+          ./conduitpylib/test/run_tests.sh
+
+  unit:
+    name: Unit Tests
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        mpi: [mpich, openmpi]
+        mode: [ Debug, Opt ]
+      fail-fast: false
+    env:
+      OMPI_CXX: clang++
+      # UCX's ud_verbs transport fails to open on the runners' Azure MANA
+      # network adapter, so restrict MPICH's UCX to transports that work
+      UCX_TLS: self,tcp
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: 'recursive'
+      - uses: mpi4py/setup-mpi@v1
+        with:
+          mpi: ${{ matrix.mpi }}
+      - name: Install APT packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --allow-downgrades --no-install-recommends libbenchmark-dev libcurl4-openssl-dev libmetis-dev ninja-build zlib1g-dev
+      - name: Install Python packages
+        run: |
+          python3 -m pip install --user --timeout 60 --retries 100 --upgrade pip
+          pip3 install --user --timeout 60 --retries 100 --ignore-installed -r third-party/requirements.txt
+      - name: Install Third-Party Dependencies
+        run: |
+          ./third-party/install_benchmark.sh
+          sudo ./third-party/install_catch2.sh
+      - name: Run Unit Tests
+        run: |
+          cmake -S . -B build -GNinja -DCMAKE_BUILD_TYPE=${{ matrix.mode }}
+          cmake --build build
+          cd build
+          ctest --output-on-failure
+
+  coverage:
+    name: Coverage
+    runs-on: ubuntu-24.04
+    env:
+      OMPI_CXX: clang++
+      CC: clang
+      CXX: clang++
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: 'recursive'
+      - uses: mpi4py/setup-mpi@v1
+        with:
+          mpi: openmpi
+      - name: Install APT packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --allow-downgrades --no-install-recommends clang-18 libbenchmark-dev libclang-18-dev libcurl4-openssl-dev libmetis-dev llvm-18-dev ninja-build zlib1g-dev
+          # put clang 18 and its llvm-cov/llvm-profdata first on PATH
+          echo "/usr/lib/llvm-18/bin" >> "$GITHUB_PATH"
+      - name: Install Python packages
+        run: |
+          python3 -m pip install --user --timeout 60 --retries 100 --upgrade pip
+          pip3 install --user --timeout 60 --retries 100 --ignore-installed -r third-party/requirements.txt
+      - name: Install Third-Party Dependencies
+        run: |
+          ./third-party/install_benchmark.sh
+          sudo ./third-party/install_catch2.sh
+      - name: Install Force Cover
+        run: |
+          ./third-party/install_force-cover.sh
+      - run: |
+          cmake -S . -B build -GNinja -DCMAKE_BUILD_TYPE=Debug -DCODE_COVERAGE=ON
+          cmake --build build --target ccov-show-test-netuit
+          cmake --build build --target ccov-show-test-uit
+          cmake --build build --target ccov-show-test-uitsl
+      - uses: codecov/codecov-action@v6
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
+
+  microbenchmarks:
+    name: Microbenchmarks
+    runs-on: ubuntu-24.04
+    env:
+      CONTEXT: actions
+      # osc rdma fails to set up shared memory windows on runners
+      OMPI_MCA_osc: sm,pt2pt
+      # mpi4py/setup-mpi configures btl=tcp,self, which sends on-node
+      # messages over TCP loopback and slows the benchmarks by orders of
+      # magnitude, so use shared memory instead
+      OMPI_MCA_btl: self,vader
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: 'recursive'
+      - uses: mpi4py/setup-mpi@v1
+        with:
+          mpi: openmpi
+      - name: Install APT packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --allow-downgrades --no-install-recommends libbenchmark-dev libcurl4-openssl-dev libmetis-dev zlib1g-dev
+          npm install -g jsonlint@1.6.3
+      - name: Install Python packages
+        run: |
+          python3 -m pip install --user --timeout 60 --retries 100 --upgrade pip
+          pip3 install --user --timeout 60 --retries 100 --ignore-installed -r third-party/requirements.txt
+      - name: Install Third-Party Dependencies
+        run: |
+          ./third-party/install_benchmark.sh
+      - name: Microbenchmarks
+        run: |
+          cd microbenchmarks
+          make
+
+  macrobenchmarks:
+    name: Macrobenchmarks
+    runs-on: ubuntu-24.04
+    env:
+      CONTEXT: actions
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: 'recursive'
+      - uses: mpi4py/setup-mpi@v1
+        with:
+          mpi: openmpi
+      - name: Install APT packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --allow-downgrades --no-install-recommends libbenchmark-dev libcurl4-openssl-dev libmetis-dev zlib1g-dev
+      - name: Install Python packages
+        run: |
+          python3 -m pip install --user --timeout 60 --retries 100 --upgrade pip
+          pip3 install --user --timeout 60 --retries 100 --ignore-installed -r third-party/requirements.txt
+      - name: Install Third-Party Dependencies
+        run: |
+          ./third-party/install_benchmark.sh
+      - name: Macrobenchmarks
+        run: |
+          cd macrobenchmarks
+          make
+
+  docs:
+    name: Source, Docs, Demos
+    runs-on: ubuntu-24.04
+    env:
+      # UCX's ud_verbs transport fails to open on the runners' Azure MANA
+      # network adapter, so restrict MPICH's UCX to transports that work
+      UCX_TLS: self,tcp
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: 'recursive'
+      - uses: mpi4py/setup-mpi@v1
+        with:
+          mpi: mpich
+      - name: Install APT packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --allow-downgrades --no-install-recommends doxygen libbenchmark-dev libcurl4-openssl-dev libmetis-dev zlib1g-dev
+      - name: Install Python packages
+        run: |
+          python3 -m pip install --user --timeout 60 --retries 100 --upgrade pip
+          pip3 install --user --timeout 60 --retries 100 --ignore-installed -r docs/requirements.txt
+          pip3 install --user --timeout 60 --retries 100 --ignore-installed -r third-party/requirements.txt
+      - name: Install Third-Party Dependencies
+        run: |
+          ./third-party/install_benchmark.sh
+          ./third-party/install_emsdk.sh
+      - name: Run Tests
+        run: |
+          make test-source
+          make docs
+          make demos
+
+  deploy-pages:
+    name: Deploy to GitHub Pages
+    runs-on: ubuntu-24.04
+    if: github.ref == 'refs/heads/master'
+    needs:
+      - coverage
+      - docs
+      - macrobenchmarks
+      - microbenchmarks
+      - python
+      - tidy
+      - unit
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: 'recursive'
+      - name: Install APT packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --allow-downgrades --no-install-recommends doxygen
+      - name: Install Python packages
+        run: |
+          python3 -m pip install --user --timeout 60 --retries 100 --upgrade pip
+          pip3 install --user --timeout 60 --retries 100 --ignore-installed -r docs/requirements.txt
+          pip3 install --user --timeout 60 --retries 100 --ignore-installed -r third-party/requirements.txt
+      - run: |
+          ./third-party/install_emsdk.sh
+          make web
+      - uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: gh-pages # The branch the action should deploy to.
+          folder: web # The folder the action should deploy.
+          clean: true # Automatically remove deleted files from the deploy branch
+
+  docker:
+    name: Docker Build and Deploy to ghcr.io
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: 'recursive'
+      - name: Login to GitHub Container Registry
+        if: github.ref == 'refs/heads/master'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: ${{ github.ref == 'refs/heads/master' }}
+          tags: |
+            ghcr.io/${{ github.repository }}:latest
+            ghcr.io/${{ github.repository }}:sha-${{ github.sha }}

@@ -2,7 +2,7 @@
 
 SOURCE_HASH=$( find -path ./third-party -prune -false -o -type f | sort | xargs cat | sha1sum )
 
-./ci/strip_filename_whitespace.sh
+./ci/strip_filename_whitespace.sh || exit 1
 
 if [ "${SOURCE_HASH}" == "$( find -path ./third-party -prune -false -o -type f | sort | xargs cat | sha1sum )" ];
 then

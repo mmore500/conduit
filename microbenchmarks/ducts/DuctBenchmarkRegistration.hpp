@@ -61,7 +61,7 @@ struct RegisterBenchmarks {
           MeshFactory,
           Spec
         >> dispenser;
-        if (state.thread_index == 0) dispenser.emplace_back();
+        if (state.thread_index() == 0) dispenser.emplace_back();
 
         // wait until new runner is ready
         static std::barrier barrier{NumThreadsType{}()};

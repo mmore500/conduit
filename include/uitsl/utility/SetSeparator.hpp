@@ -19,7 +19,7 @@ struct SetSeparator {
 
 };
 
-uitsl::SeparatedStream operator<<(
+inline uitsl::SeparatedStream operator<<(
   std::ostream& stream,
   uitsl::SetSeparator wsep
 ) {

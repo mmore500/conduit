@@ -45,3 +45,9 @@ node_modules/
 *.png
 *.adj
 *.edg
+
+third-party/benchmark/
+third-party/emsdk/
+.env/
+web/conduit.js
+/conduit

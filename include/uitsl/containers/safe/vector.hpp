@@ -2,6 +2,7 @@
 #ifndef UITSL_CONTAINERS_SAFE_VECTOR_HPP_INCLUDE
 #define UITSL_CONTAINERS_SAFE_VECTOR_HPP_INCLUDE
 
+#include <mutex>
 #include <shared_mutex>
 #include <vector>
 

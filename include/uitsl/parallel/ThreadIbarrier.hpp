@@ -6,6 +6,7 @@
 #include <cassert>
 #include <deque>
 #include <memory>
+#include <mutex>
 #include <shared_mutex>
 #include <stddef.h>
 #include <unordered_map>

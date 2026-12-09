@@ -171,6 +171,24 @@ public:
   { ; }
 
   /**
+   * Destructor.
+   *
+   * Drops this duct's entries from the static registries, which are keyed by
+   * address, so that they don't accumulate or go stale after address reuse.
+   */
+  ~Duct() {
+    const auto uid = GetUID();
+    inlet_thread_registry.erase(uid);
+    outlet_thread_registry.erase(uid);
+    inlet_proc_registry.erase(uid);
+    outlet_proc_registry.erase(uid);
+    edge_id_registry.erase(uid);
+    inlet_node_id_registry.erase(uid);
+    outlet_node_id_registry.erase(uid);
+    mesh_id_registry.erase(uid);
+  }
+
+  /**
    * TODO.
    *
    * @tparam WhichDuct TODO

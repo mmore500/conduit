@@ -4,6 +4,7 @@
 
 #include <condition_variable>
 #include <cstddef>
+#include <mutex>
 
 // polyfill until C++20 barrier becomes available
 // TODO C++20 cpp20 switch to std::barrier

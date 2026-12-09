@@ -3,6 +3,7 @@
 #define UITSL_CONTAINERS_SAFE_DEQUE_HPP_INCLUDE
 
 #include <deque>
+#include <mutex>
 #include <shared_mutex>
 
 namespace uitsl {
