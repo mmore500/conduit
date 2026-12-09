@@ -65,6 +65,8 @@ jobs:
         run: |
           python3 -m pip install --user --timeout 60 --retries 100 --upgrade pip
           pip3 install --user --timeout 60 --retries 100 --ignore-installed -r third-party/requirements.txt
+          # test scripts use a #!/usr/bin/python3 shebang
+          PIP_BREAK_SYSTEM_PACKAGES=1 /usr/bin/python3 -m pip install --user --timeout 60 --retries 100 keyname networkx
       - name: Install Third-Party Dependencies
         run: |
           ./third-party/install_benchmark.sh
