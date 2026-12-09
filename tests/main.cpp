@@ -6,6 +6,7 @@
 #include "uitsl/mpi/DrainUnmatchedMessagesGuard.hpp"
 #include "uitsl/mpi/mpi_guard.hpp"
 
-// defined after mpi_guard, so destroyed before it and drains messages that
-// tests left unreceived before MPI_Finalize, which MPICH 4.1+ aborts on
+// drains messages that tests left unreceived before MPI_Finalize,
+// which MPICH 4.1+ aborts on; checks that it is constructed after MPI_Init,
+// which ensures it is destroyed before mpi_guard
 const uitsl::DrainUnmatchedMessagesGuard drain_guard;
