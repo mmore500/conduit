@@ -2,6 +2,7 @@
 #include "uit/ducts/proc/put=dropping+get=skipping+type=trivial/pooled+inlet=RingIsend+outlet=BlockIrecv_t::PooledIriObiDuct.hpp"
 #include "uit/setup/ImplSpec.hpp"
 
+// multithread init disables MPICH 4.1+'s shutdown assert for no unhandled messages
 #include "uitsl/mpi/mpi_multithread_guard.hpp"
 
 using ImplSel = uit::ImplSelect<
