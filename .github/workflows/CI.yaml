@@ -132,6 +132,10 @@ jobs:
       CONTEXT: actions
       # osc rdma fails to set up shared memory windows on runners
       OMPI_MCA_osc: sm,pt2pt
+      # mpi4py/setup-mpi configures btl=tcp,self, which sends on-node
+      # messages over TCP loopback and slows the benchmarks by orders of
+      # magnitude, so use shared memory instead
+      OMPI_MCA_btl: self,vader
     steps:
       - uses: actions/checkout@v6
         with:
