@@ -1,7 +1,8 @@
+#include <vector>
+
 #include <mpi.h>
 
 #include "Catch/single_include/catch2/catch.hpp"
-#include "Empirical/include/emp/base/vector.hpp"
 
 #include "uitsl/distributed/MsgAccumulatorBundle.hpp"
 #include "uitsl/polyfill/identity.hpp"
@@ -9,7 +10,7 @@
 
 TEST_CASE("test MsgAccumulatorBundle") {
   SECTION("Test data") {
-    emp::vector<int> src{1, 2, 3};
+    std::vector<int> src{1, 2, 3};
 
     uitsl::MsgAccumulatorBundle<int> dest{ src };
 
@@ -32,7 +33,7 @@ TEST_CASE("test MsgAccumulatorBundle") {
   }
 
   SECTION("test  byte_size") {
-    emp::vector<int> src{1, 2, 3};
+    std::vector<int> src{1, 2, 3};
 
     uitsl::MsgAccumulatorBundle<int> dest{ src };
 
@@ -40,7 +41,7 @@ TEST_CASE("test MsgAccumulatorBundle") {
   }
 
   SECTION("test GetData") {
-    emp::vector<double> src{1.0, 2.0, 3.0};
+    std::vector<double> src{1.0, 2.0, 3.0};
 
     uitsl::MsgAccumulatorBundle<double> dest{ src };
 
@@ -48,7 +49,7 @@ TEST_CASE("test MsgAccumulatorBundle") {
   }
 
   SECTION("test Reset") {
-    emp::vector<double> src{1.0, 2.0, 3.0};
+    std::vector<double> src{1.0, 2.0, 3.0};
 
     uitsl::MsgAccumulatorBundle<double> dest{ src };
 
@@ -62,7 +63,7 @@ TEST_CASE("test MsgAccumulatorBundle") {
   }
 
   SECTION("test GetEpoch, BumpEpoch, and SetEpoch") {
-    emp::vector<double> src{1.0, 2.0, 3.0};
+    std::vector<double> src{1.0, 2.0, 3.0};
 
     uitsl::MsgAccumulatorBundle<double> dest{ src };
 
@@ -109,16 +110,16 @@ TEST_CASE("test MsgAccumulatorBundle") {
   }
 
   SECTION("test BumpData") {
-    emp::vector<double> src{1.0, 2.0, 3.0};
+    std::vector<double> src{1.0, 2.0, 3.0};
 
     uitsl::MsgAccumulatorBundle<double> dest{ src };
     dest.BumpData( src );
 
-    REQUIRE( dest.GetData() == emp::vector<double>{2.0, 4.0, 6.0} );
+    REQUIRE( dest.GetData() == std::vector<double>{2.0, 4.0, 6.0} );
   }
 
 SECTION("test operator+=") {
-    emp::vector<double> src{1.0, 2.0, 3.0};
+    std::vector<double> src{1.0, 2.0, 3.0};
 
     uitsl::MsgAccumulatorBundle<double> dest{ src };
     dest.BumpData( src );
@@ -128,6 +129,6 @@ SECTION("test operator+=") {
     dest += dest;
 
     REQUIRE( dest.GetEpoch() == 2 );
-    REQUIRE( dest.GetData() == emp::vector<double>{6.0, 12.0, 18.0} );
+    REQUIRE( dest.GetData() == std::vector<double>{6.0, 12.0, 18.0} );
   }
 }

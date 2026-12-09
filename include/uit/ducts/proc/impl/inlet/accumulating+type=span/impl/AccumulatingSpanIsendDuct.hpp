@@ -50,7 +50,7 @@ private:
   using value_type = typename T::value_type;
   static_assert( uitsl::s::static_test<T>(), uitsl_s_message );
 
-  using bundle_t = uitsl::MsgAccumulatorBundle<value_type, T>;
+  using bundle_t = uitsl::MsgAccumulatorBundle<value_type>;
   bundle_t send_buffer;
   bundle_t pending_buffer;
   uitsl::Request request;
