@@ -47,11 +47,18 @@ jobs:
 
   unit:
     name: Unit Tests
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.os }}
     strategy:
       matrix:
         mpi: [mpich, openmpi]
         mode: [ Debug, Opt ]
+        include:
+          # MPICH 4.1+ aborts in MPI_Finalize when messages are left
+          # unreceived, which several tests do, so use MPICH 4.0 from 22.04
+          - mpi: mpich
+            os: ubuntu-22.04
+          - mpi: openmpi
+            os: ubuntu-24.04
       fail-fast: false
     env:
       OMPI_CXX: clang++
@@ -62,6 +69,9 @@ jobs:
       - uses: actions/checkout@v6
         with:
           submodules: 'recursive'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
       - uses: mpi4py/setup-mpi@v1
         with:
           mpi: ${{ matrix.mpi }}
