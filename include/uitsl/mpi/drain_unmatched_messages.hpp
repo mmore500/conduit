@@ -23,18 +23,18 @@ namespace uitsl {
 inline size_t drain_unmatched_messages(MPI_Comm comm = MPI_COMM_WORLD) {
 
   size_t local_total{};
-  int global_drained{};
+  int global_drained;
   do {
     // wait until every rank has stopped sending
     UITSL_Barrier(comm);
 
     int local_drained{};
-    int flag{};
+    int flag;
     MPI_Status status;
     while (
       UITSL_Iprobe(MPI_ANY_SOURCE, MPI_ANY_TAG, comm, &flag, &status), flag
     ) {
-      int num_bytes{};
+      int num_bytes;
       UITSL_Get_count(&status, MPI_BYTE, &num_bytes);
       std::vector<std::byte> buffer(num_bytes);
       UITSL_Recv(
