@@ -2,9 +2,10 @@
 #ifndef UITSL_MPI_MPIMULTITHREADGUARD_HPP_INCLUDE
 #define UITSL_MPI_MPIMULTITHREADGUARD_HPP_INCLUDE
 
-#include <functional>
+#include <mpi.h>
 
-#include "audited_routines.hpp"
+#include "../debug/err_verify.hpp"
+
 #include "mpi_init_utils.hpp"
 
 namespace uitsl {
@@ -14,9 +15,8 @@ struct MpiMultithreadGuard {
   #ifndef __EMSCRIPTEN__
   MpiMultithreadGuard() { uitsl::mpi_init_multithread(); }
 
-  ~MpiMultithreadGuard() { UITSL_Finalize(); }
+  ~MpiMultithreadGuard() { uitsl::err_verify( MPI_Finalize() ); }
   #endif // #ifndef __EMSCRIPTEN__
-
 
 };
 
