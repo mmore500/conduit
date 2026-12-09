@@ -55,6 +55,9 @@ jobs:
       fail-fast: false
     env:
       OMPI_CXX: clang++
+      # UCX's ud_verbs transport fails to open on the runners' Azure MANA
+      # network adapter, so restrict MPICH's UCX to transports that work
+      UCX_TLS: self,tcp
     steps:
       - uses: actions/checkout@v6
         with:
@@ -184,6 +187,10 @@ jobs:
   docs:
     name: Source, Docs, Demos
     runs-on: ubuntu-24.04
+    env:
+      # UCX's ud_verbs transport fails to open on the runners' Azure MANA
+      # network adapter, so restrict MPICH's UCX to transports that work
+      UCX_TLS: self,tcp
     steps:
       - uses: actions/checkout@v6
         with:
